@@ -4,10 +4,10 @@ import PackageDescription
 let package = Package(
     name: "MockUserDefaults",
     platforms: [
-        .macOS(.v10_14),
-        .iOS(.v12),
-        .tvOS(.v12),
-        .watchOS(.v5),
+        .macOS(.v12),
+        .iOS(.v15),
+        .tvOS(.v15),
+        .watchOS(.v9),
     ],
     products: [
         .library(
