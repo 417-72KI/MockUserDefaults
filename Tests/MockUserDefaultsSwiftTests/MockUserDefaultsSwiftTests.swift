@@ -11,7 +11,7 @@ import MockUserDefaults
 
 private let testKey = "MockUserDefaultsTestKey"
 
-private var standardDictionaryRepresentation: [String: Any]!
+nonisolated(unsafe) private var standardDictionaryRepresentation: [String: Any]!
 
 class MockUserDefaultsSwiftTests: XCTestCase {
     private let userDefaults: UserDefaults = .mock
@@ -55,7 +55,7 @@ class MockUserDefaultsSwiftTests: XCTestCase {
     }
 
     func testInteger() {
-        // XCTAssertEqual(userDefaults.integer(forKey: testKey), 0)
+        XCTAssertEqual(userDefaults.integer(forKey: testKey), 0)
 
         userDefaults.set(43, forKey:testKey)
         XCTAssertEqual(userDefaults.integer(forKey: testKey), 43)
@@ -65,21 +65,21 @@ class MockUserDefaultsSwiftTests: XCTestCase {
     }
 
     func testBool() {
-        // XCTAssertFalse(userDefaults.bool(forKey: testKey))
+        XCTAssertFalse(userDefaults.bool(forKey: testKey))
 
         userDefaults.set(true, forKey:testKey)
         XCTAssertTrue(userDefaults.bool(forKey: testKey))
     }
 
     func testDouble() {
-        // XCTAssertEqual(userDefaults.double(forKey: testKey), 0)
+        XCTAssertEqual(userDefaults.double(forKey: testKey), 0, accuracy: 0.01)
 
         userDefaults.set(0.42, forKey:testKey)
         XCTAssertEqual(userDefaults.double(forKey: testKey), 0.42, accuracy: 0.01)
     }
 
     func testFloat() {
-        // XCTAssertEqual(userDefaults.float(forKey: testKey), 0)
+        XCTAssertEqual(userDefaults.float(forKey: testKey), 0, accuracy: 0.01)
 
         userDefaults.set(Float(0.42), forKey:testKey)
         XCTAssertEqual(userDefaults.float(forKey: testKey), 0.42, accuracy: 0.01)
@@ -182,7 +182,7 @@ class MockUserDefaultsSwiftTests: XCTestCase {
     }
 }
 
-private func XCTAssertEqualWithoutXCTKeys(_ a: [String: Any], _ b: [String: Any], file: StaticString = #file, line: UInt = #line) {
+private func XCTAssertEqualWithoutXCTKeys(_ a: [String: Any], _ b: [String: Any], file: StaticString = #filePath, line: UInt = #line) {
     func removedXCTKeys(_ dic: [String: Any]) -> [String: Any] {
         var dic = dic
         dic.keys.filter { $0.starts(with: "XCT") }
