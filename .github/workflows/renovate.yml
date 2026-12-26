@@ -9,7 +9,7 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     container:
-      image: renovate/renovate:latest@sha256:4947fcc4524d19633a8ba8f83429e9afa174b15b572b316b819900b645e41e69
+      image: renovate/renovate:latest@sha256:c68cf1bddc455901c26fbbe962f0ea131677999c6ca6431b49a142f605f952ad
       options: --user root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
