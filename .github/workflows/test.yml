@@ -11,82 +11,26 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  generate-matrix:
+  xcodebuild:
+    name: via xcodebuild
+    uses: 417-72KI/shared-workflows/.github/workflows/swift-package-pr.yml@main
+  generate-matrix-for-swiftpm:
     name: Generate matrix
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
-      latest-xcode-version: ${{ steps.set-matrix.outputs.latest-xcode-version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: set-matrix
         run: |
-          echo "matrix=$(cat .github/matrix.json | jq -c .)" >> $GITHUB_OUTPUT
-          echo "latest-xcode-version=$(cat .github/matrix.json | jq -rc '.xcode_version | max')" >> $GITHUB_OUTPUT
-  xcodebuild:
-    name: via xcodebuild
-    needs: generate-matrix
-    runs-on: macOS-15
-    strategy:
-      fail-fast: false
-      matrix:
-        destination:
-          - 'platform=macOS'
-          - 'platform=macOS,variant=Mac Catalyst'
-          - 'platform=iOS Simulator,name=iPhone 14 Pro'
-          - 'platform=tvOS Simulator,name=Apple TV'
-          - 'platform=watchOS Simulator,name=Apple Watch Series 6 (40mm)'
-        xcode_version: ${{ fromJson(needs.generate-matrix.outputs.matrix).xcode_version }}
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode_version }}.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Run Test
-        id: test
-        run: |
-          platform=$(echo '${{ matrix.destination }}' | sed -E 's/platform=([^,]*)(,name=.*)?/\1/g' | tr ' ' '_')
-          echo "platform=$platform" >> $GITHUB_OUTPUT
-          defaults write com.apple.dt.XCBuild EnableSwiftBuildSystemIntegration 1
-          xcrun xcodebuild \
-            -enableCodeCoverage=YES \
-            -scheme MockUserDefaults \
-            -destination '${{ matrix.destination }}' \
-            -resultBundlePath "test_output/test_result.xcresult" \
-            test | xcpretty
-      - name: Upload test result
-        if: ${{ matrix.xcode_version == needs.generate-matrix.outputs.latest-xcode-version }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: ${{ matrix.xcode_version }}-${{ steps.test.outputs.platform }}
-          path: test_output
-          if-no-files-found: error
-          retention-days: 1
-  xcodebuild_result:
-    name: Export xcodebuild test result
-    needs: xcodebuild
-    runs-on: macOS-15
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          path: test_output
-      - name: Merge xcresult files
-        run: xcrun xcresulttool merge test_output/**/*.xcresult --output-path test_output/TestResults.xcresult
-      - uses: slidoapp/xcresulttool@b98987749a0e149b1eecce5387dbb90aa1d58499 # v3.2.0
-        if: success() || failure()
-        with:
-          path: test_output/TestResults.xcresult
-          show-passed-tests: false
-          show-code-coverage: false
-          upload-bundles: true
+          echo "matrix=$(cat .github/matrix.yml | yq -o=json -I=0 '{"runner": [.macos_runners | to_entries[] as $runner | $runner.key]}')" >> $GITHUB_OUTPUT
   swift_pm:
     name: via SwiftPM
-    needs: generate-matrix
-    runs-on: macOS-15
+    needs: generate-matrix-for-swiftpm
     strategy:
       fail-fast: false
-      matrix: ${{ fromJson(needs.generate-matrix.outputs.matrix) }}
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode_version }}.app/Contents/Developer
+      matrix: ${{ fromJson(needs.generate-matrix-for-swiftpm.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run Test
